@@ -1,0 +1,2 @@
+# Solana listing MICRO-LIVE step every 2 minutes (real Jupiter swaps when enabled)
+*/2 * * * * root cd /opt/pacdex && /opt/pacdex/.venv/bin/python main.py listing-live step >> /opt/pacdex/data/listing_live.log 2>&1

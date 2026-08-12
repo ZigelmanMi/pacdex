@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pacdex · Listing LIVE</title>
+  <meta http-equiv="refresh" content="30" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --void: #000000;
+      --maze: #2121de;
+      --maze-glow: #1919a6;
+      --pac: #ffff00;
+      --dot: #ffb8ae;
+      --blinky: #ff0000;
+      --pinky: #ffb8ff;
+      --inky: #00ffff;
+      --clyde: #ffb852;
+      --text: #ffffff;
+      --muted: #9aa0ff;
+      --good: #00ff66;
+      --bad: #ff3333;
+      --panel: rgba(0, 0, 40, 0.88);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      color: var(--text);
+      font-family: "VT323", monospace;
+      font-size: 22px;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(33, 33, 222, 0.35), transparent 40%),
+        radial-gradient(circle at 80% 90%, rgba(255, 255, 0, 0.08), transparent 35%),
+        #000;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.35;
+      background-image: radial-gradient(circle, var(--dot) 1.5px, transparent 1.6px);
+      background-size: 28px 28px;
+      animation: pellets 8s linear infinite;
+    }
+    @keyframes pellets {
+      from { background-position: 0 0; }
+      to { background-position: 28px 28px; }
+    }
+    .wrap { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 24px 14px 64px; }
+    .brand { text-align: center; margin-bottom: 14px; }
+    .brand h1 {
+      margin: 0;
+      font-family: "Press Start 2P", monospace;
+      font-size: clamp(1.0rem, 4vw, 1.6rem);
+      color: var(--pac);
+      text-shadow: 3px 3px 0 #b8860b;
+    }
+    .brand p { margin: 12px 0 0; color: var(--muted); }
+    .nav {
+      display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 14px 0 18px;
+    }
+    .nav a {
+      text-decoration: none;
+      border: 3px solid var(--maze);
+      background: #000038;
+      color: var(--inky);
+      padding: 6px 12px;
+      font-size: 18px;
+    }
+    .nav a.active { border-color: var(--pac); color: var(--pac); }
+    .status-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 0 0 16px; }
+    .chip {
+      border: 3px solid var(--maze); background: #000038; padding: 6px 12px;
+      color: var(--inky); font-size: 18px;
+    }
+    .chip.on { color: var(--good); border-color: var(--good); }
+    .chip.off { color: var(--clyde); border-color: var(--clyde); }
+    .chip.live { color: var(--bad); border-color: var(--bad); }
+    .panel {
+      border: 4px solid var(--maze);
+      box-shadow: 0 0 0 2px #000, inset 0 0 0 2px var(--maze-glow);
+      background: var(--panel);
+      padding: 16px 14px;
+      margin-bottom: 16px;
+      border-radius: 12px;
+    }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-family: "Press Start 2P", monospace;
+      font-size: 0.68rem;
+      color: var(--inky);
+      line-height: 1.5;
+    }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 720px) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      body { font-size: 18px; }
+      .controls { grid-template-columns: 1fr !important; }
+    }
+    .metric { border: 2px solid #3a3aff; background: #000; padding: 10px 8px; }
+    .metric span { display: block; color: var(--muted); font-size: 16px; text-transform: uppercase; }
+    .metric b {
+      display: block; margin-top: 4px;
+      font-family: "Press Start 2P", monospace;
+      font-size: 0.68rem; color: var(--pac); line-height: 1.4;
+      word-break: break-all;
+    }
+    .metric b.pos { color: var(--good); }
+    .metric b.neg { color: var(--bad); }
+    .controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    form.ctrl { margin: 0; }
+    .btn {
+      width: 100%; appearance: none; border: 3px solid var(--pac); background: #000;
+      color: var(--pac); font-family: "Press Start 2P", monospace; font-size: 0.55rem;
+      line-height: 1.5; padding: 14px 8px; cursor: pointer; text-transform: uppercase;
+    }
+    .btn:hover { background: #221a00; }
+    .btn.danger { border-color: var(--blinky); color: var(--blinky); }
+    .btn.ghost { border-color: var(--inky); color: var(--inky); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .hint { margin: 12px 0 0; color: var(--muted); font-size: 18px; line-height: 1.35; }
+    .scroll { overflow: auto; margin-top: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 18px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 2px dotted #2a2a90; white-space: nowrap; }
+    th { color: var(--pinky); font-weight: 400; text-transform: uppercase; font-size: 16px; }
+    .buy { color: var(--good); }
+    .sell { color: var(--bad); }
+    .events { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow: auto; }
+    .events li { padding: 7px 0; border-bottom: 2px dotted #2a2a90; color: var(--muted); font-size: 18px; }
+    .events li strong { color: var(--pac); font-weight: 400; }
+    .empty { color: var(--muted); }
+    .flash {
+      border: 3px solid var(--clyde); color: var(--clyde); padding: 10px 12px; margin-bottom: 14px;
+      background: #1a1000;
+    }
+    a.sig { color: var(--inky); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="brand">
+      <h1>PACMET LIVE</h1>
+      <p>Solana Jupiter · реальные свапы · TP +60% · SL 0.5x no-growth</p>
+    </header>
+
+    <nav class="nav">
+      <a class="active" href="/listing">Listing LIVE</a>
+      <a href="/bybit">Bybit demo</a>
+    </nav>
+
+    {% if flash %}<div class="flash">{{ flash }}</div>{% endif %}
+
+    {% if not listing or not listing.initialized %}
+      <section class="panel">
+        <h2>Live не инициализирован</h2>
+        <p class="hint">Нужен .env с кошельком и LISTING_LIVE_ENABLED=1. Затем init.</p>
+        <form class="ctrl" method="post" action="/listing/init" style="margin-top:12px;">
+          <button class="btn" type="submit">Init live</button>
+        </form>
+      </section>
+    {% else %}
+      {% set paused = listing.trading_paused %}
+      {% set cfg = listing.config %}
+      <div class="status-row">
+        <div class="chip live">LIVE</div>
+        <div class="chip {% if listing.scanner_on %}on{% else %}off{% endif %}">
+          {% if listing.scanner_on %}ВХОДЫ ВКЛ{% else %}ВХОДЫ ВЫКЛ{% endif %}
+        </div>
+        <div class="chip">TP {{ cfg.tp1_mult }}x · SL {{ cfg.stop_loss_mult }}x · conf {{ cfg.get('stop_confirm_steps', 4) }} · hold≥{{ cfg.get('stop_min_hold_min', 12) }}m</div>
+        <div class="chip">time-stop {{ cfg.get('time_stop_min', 45) }}m &lt;{{ cfg.get('time_stop_min_mult', 1.15) }}x · max {{ cfg.get('max_hold_min', 90) }}m · zombie {{ cfg.get('price_fail_max', 3) }}</div>
+        <div class="chip">ticket {{ cfg.buy_sol }} SOL · max {{ cfg.max_open }}</div>
+        <div class="chip">age {{ cfg.min_confirm_age_min }}–{{ cfg.max_entry_age_min }}m</div>
+        <div class="chip">vol5 ≥ ${{ cfg.min_vol_5m_usd|int }} · heat ≥ {{ cfg.min_early_mult }}x</div>
+        <div class="chip">chase ≤ {{ cfg.get('max_mark_vs_create', 3) }}x · vs peak ≤ {{ cfg.get('max_entry_vs_peak', 0.85) }}</div>
+      </div>
+
+      <section class="panel">
+        <h2>Кошелёк / PnL</h2>
+        <div class="metrics">
+          <div class="metric"><span>SOL баланс</span><b>{{ '%.4f'|format(listing.sol_balance|float) }}</b></div>
+          <div class="metric"><span>Старт SOL</span><b>{{ '%.4f'|format(listing.starting_sol|float) }}</b></div>
+          <div class="metric">
+            <span>PnL SOL</span>
+            <b class="{% if listing.pnl_sol >= 0 %}pos{% else %}neg{% endif %}">
+              {{ '%+.4f'|format(listing.pnl_sol|float) }} / {{ '%.1f'|format(listing.pnl_pct|float) }}%
+            </b>
+          </div>
+          <div class="metric"><span>Откр / Закр</span><b>{{ listing.positions|length }} / {{ listing.closed_trades_total }}</b></div>
+          <div class="metric"><span>Win rate</span><b>{{ listing.win_rate }}%</b></div>
+          <div class="metric"><span>Seen</span><b>{{ listing.seen_pairs }}</b></div>
+          <div class="metric"><span>Wallet</span><b style="font-size:0.42rem;">{{ listing.pubkey[:4] }}…{{ listing.pubkey[-4:] }}</b></div>
+          <div class="metric"><span>Обновлено</span><b style="font-size:0.55rem;">{{ listing.updated_at[11:19] if listing.updated_at else '—' }}Z</b></div>
+        </div>
+
+        <div class="controls">
+          <form class="ctrl" method="post" action="/listing/toggle">
+            {% if paused %}
+              <button class="btn" type="submit">Включить входы</button>
+            {% else %}
+              <button class="btn danger" type="submit">Пауза входов</button>
+            {% endif %}
+          </form>
+          <form class="ctrl" method="post" action="/listing/close-all"
+                onsubmit="return confirm('РЕАЛЬНО продать все live-позиции через Jupiter?');">
+            <button class="btn danger" type="submit" {% if not listing.positions %}disabled{% endif %}>
+              Закрыть всё
+            </button>
+          </form>
+          <form class="ctrl" method="post" action="/listing/step">
+            <button class="btn ghost" type="submit">Шаг сейчас</button>
+          </form>
+        </div>
+        <p class="hint">
+          {{ listing.note }}
+          {% if listing.last_scan %}
+            Скан: cand={{ listing.last_scan.candidates }}
+            opened={{ listing.last_scan.opened }}
+            deferred={{ listing.last_scan.deferred or 0 }}
+            rejected={{ listing.last_scan.rejected or 0 }}
+            managed={{ listing.last_scan.managed }} closed={{ listing.last_scan.closed }}.
+          {% endif %}
+          Cron 2 мин · UI 30 сек.
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>Открытые (live)</h2>
+        {% if listing.positions %}
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Токен</th><th>SOL</th><th>Вход</th><th>Mark</th>
+                <th>x</th><th>uPnL SOL</th><th>Age</th><th>Tx</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in listing.positions %}
+              <tr>
+                <td>{{ p.symbol }}</td>
+                <td>{{ p.sol_spent }}</td>
+                <td>{{ '%.6g'|format(p.entry|float) }}</td>
+                <td>{{ '%.6g'|format(p.mark|float) if p.mark is not none else '—' }}</td>
+                <td>{{ '%.2f'|format(p.mult|float) if p.mult is not none else '—' }}x</td>
+                <td class="{{ 'buy' if (p.unrealized_pnl_sol or 0) >= 0 else 'sell' }}">
+                  {% if p.unrealized_pnl_sol is not none %}{{ '%+.4f'|format(p.unrealized_pnl_sol|float) }}{% else %}—{% endif %}
+                </td>
+                <td>{{ p.age_min_at_entry }}m</td>
+                <td>
+                  {% if p.buy_sig %}
+                  <a class="sig" href="https://solscan.io/tx/{{ p.buy_sig }}" target="_blank" rel="noopener">tx</a>
+                  {% else %}—{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <p class="empty">Нет открытых live-позиций.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel">
+        <h2>Закрытые (live)</h2>
+        {% if listing.closed_trades %}
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr><th>Токен</th><th>PnL SOL</th><th>%</th><th>Причина</th><th>Tx</th></tr>
+            </thead>
+            <tbody>
+              {% for t in listing.closed_trades|reverse %}
+              <tr>
+                <td>{{ t.symbol }}</td>
+                <td class="{{ 'buy' if (t.pnl_sol or 0) >= 0 else 'sell' }}">
+                  {{ '%+.4f'|format(t.pnl_sol|float) }}
+                </td>
+                <td class="{{ 'buy' if (t.pnl_pct or 0) >= 0 else 'sell' }}">{{ t.pnl_pct }}%</td>
+                <td>{{ t.reason }}</td>
+                <td>
+                  {% if t.sell_sig %}
+                  <a class="sig" href="https://solscan.io/tx/{{ t.sell_sig }}" target="_blank" rel="noopener">tx</a>
+                  {% else %}—{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <p class="empty">Закрытых live-сделок пока нет.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel">
+        <h2>Лента</h2>
+        <ul class="events">
+          {% for e in listing.events_tail|reverse %}
+          <li><strong>{{ e.type }}</strong> · {{ e.msg }}</li>
+          {% else %}
+          <li>Ждём live-сигналы.</li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  </div>
+</body>
+</html>

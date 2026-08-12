@@ -1,0 +1,2 @@
+# Solana listing-ladder paper step every 2 minutes (no real swaps)
+*/2 * * * * root cd /opt/pacdex && /opt/pacdex/.venv/bin/python main.py listing step >> /opt/pacdex/data/listing.log 2>&1
