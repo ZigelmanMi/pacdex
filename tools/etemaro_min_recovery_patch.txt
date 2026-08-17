@@ -1,0 +1,41 @@
+--- a/packages/core/src/adapters/ToolExecutor.ts
++++ b/packages/core/src/adapters/ToolExecutor.ts
+@@
+-      const swapResult = await swapToken({ input_mint: baseMint, output_mint: 'SOL', amount: token.balance });
+-      const sr = swapResult as any;
+-      const ok = swapResult && sr.success !== false && !sr.error && (sr.tx || sr.amount_out);
+-      if (ok) {
+-        recordSwapSuccess();
+-        return { swapped: true, result: swapResult as unknown as Record<string, unknown>, token: token as unknown as Record<string, unknown> };
+-      }
++      const swapResult = await swapToken({ input_mint: baseMint, output_mint: 'SOL', amount: token.balance });
++      const sr = swapResult as any;
++      const ok = swapResult && sr.success !== false && !sr.error && (sr.tx || sr.amount_out);
++      // NEW: reject "successful" fills that recover almost nothing vs pre-swap USD.
++      // Add management.minSwapRecoveryPct (e.g. 0.85) to user-config + ConfigValidator.
++      const minRecovery = Number(config.management.minSwapRecoveryPct ?? 0.85);
++      const usdIn = Number(token.usd ?? 0);
++      const usdOut = Number(sr.usd_out ?? sr.out_usd ?? sr.amount_out_usd ?? NaN);
++      // If executor only returns SOL out, compare vs usdIn using SOL price from balances.
++      const solOut = Number(sr.amount_out ?? sr.out_amount_sol ?? NaN);
++      const solUsd = Number((await getWalletBalances())?.sol_usd ?? 0);
++      const recoveredUsd = Number.isFinite(usdOut)
++        ? usdOut
++        : Number.isFinite(solOut) && solUsd > 0
++          ? solOut * solUsd
++          : NaN;
++      const recoveryOk =
++        !Number.isFinite(recoveredUsd) || usdIn <= 0
++          ? true
++          : recoveredUsd / usdIn >= minRecovery;
++      if (ok && !recoveryOk) {
++        lastErr = `swap recovery ${(recoveredUsd / usdIn).toFixed(2)} < min ${minRecovery}`;
++        // do not recordSwapSuccess — fall through to retry / failure
++      } else if (ok) {
++        recordSwapSuccess();
++        return { swapped: true, result: swapResult as unknown as Record<string, unknown>, token: token as unknown as Record<string, unknown> };
++      }
+
+# Also wire management.minSwapRecoveryPct into Config / example JSON (default 0.85).
+# Until patched upstream: use pacdex tools/sweep_to_sol.py --max-impact-pct 8 and
+# tools/etemaro_hardened_user_config.example.json screening/halt knobs.

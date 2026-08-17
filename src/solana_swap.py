@@ -16,7 +16,8 @@ from solders.pubkey import Pubkey
 from solders.transaction import VersionedTransaction
 
 WSOL = "So11111111111111111111111111111111111111112"
-JUP_BASE = os.environ.get("JUPITER_SWAP_API", "https://api.jup.ag/swap/v1")
+# lite-api works without auth; override if you have a paid Jupiter key/base.
+JUP_BASE = os.environ.get("JUPITER_SWAP_API", "https://lite-api.jup.ag/swap/v1")
 HEADERS = {"Accept": "application/json", "User-Agent": "pacmet-listing-live/1.0"}
 
 
